@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a1120">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Exppenses">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="/icons/icon-192.png">
+  <meta name="description" content="El vostre espai compartit per entendre les despeses.">
+  <title>Exppenses · Cada cèntim, al seu lloc</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+  <script src="/install.js" defer></script>
+</head>
+<body data-view="overview">
+  <a class="skip" href="#main">Salta al contingut</a>
+
+  <aside class="sidebar" aria-label="Navegació principal">
+    <a class="brand" href="#resum" aria-label="Exppenses, inici"><span class="brand-mark" aria-hidden="true">e</span><span class="brand-name">exppenses<span class="brand-dot">.</span></span></a>
+    <nav class="nav" aria-label="Seccions">
+      <a class="nav-item" href="#resum" data-view="overview"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 13h6V4H4zm0 7h6v-5H4zm10 0h6v-9h-6zm0-16v5h6V4z"/></svg></span><span class="nav-text">Resum</span></a>
+      <a class="nav-item" href="#moviments" data-view="ledger"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><span class="nav-text">Moviments</span></a>
+      <button class="nav-item nav-add" type="button" id="nav-new" disabled><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="nav-text">Afegeix</span></button>
+      <button class="nav-item" type="button" id="settings-open"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></span><span class="nav-text">Ajustos</span></button>
+    </nav>
+    <div class="identity" title="Llibre compartit · accés privat per Tailscale">
+      <span class="avatar" id="avatar" aria-hidden="true">··</span>
+      <div class="identity-text"><strong id="user-name">Connectant…</strong><span id="member-names">Llibre compartit</span></div>
+    </div>
+  </aside>
+
+  <main id="main" tabindex="-1">
+    <form id="filters" class="controls" aria-label="Període i filtres" novalidate>
+      <div class="controls-row">
+        <div class="period" role="group" aria-label="Període">
+          <button type="button" class="icon-btn" id="period-prev" aria-label="Període anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <label class="period-picker">
+            <span class="period-kicker" id="period-kicker">Període</span>
+            <span class="period-label"><span id="period-label">—</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></span>
+            <select id="period-preset" aria-label="Tria el període">
+              <option value="" hidden>Període personalitzat</option>
+              <option value="this-month">Aquest mes</option>
+              <option value="last-month">Mes passat</option>
+              <option value="last-3">Últims 3 mesos</option>
+              <option value="last-6">Últims 6 mesos</option>
+              <option value="last-12">Últims 12 mesos</option>
+              <option value="this-year">Aquest any</option>
+              <option value="last-year">L’any passat</option>
+              <option value="last-3y">Últims 3 anys</option>
+              <option value="last-5y">Últims 5 anys</option>
+              <option value="last-10y">Últims 10 anys</option>
+              <option value="custom">Tria les dates…</option>
+            </select>
+          </label>
+          <button type="button" class="icon-btn" id="period-next" aria-label="Període següent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+        <div class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+          <label class="sr-only" for="search">Cerca</label>
+          <input id="search" name="q" type="search" placeholder="Cerca una despesa o una nota…" maxlength="240" autocomplete="off" enterkeyhint="search">
+        </div>
+        <button type="button" class="button" id="filters-toggle" aria-expanded="false" aria-controls="filter-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>Filtres</span><span class="badge" id="filters-count" hidden>0</span></button>
+        <button type="button" class="button primary" id="expense-new" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nou moviment</button>
+      </div>
+      <div id="filter-panel" class="filter-panel" hidden>
+        <label>Des de<input name="from" id="filter-from" type="date" min="1900-01-01" max="2100-12-31" required></label>
+        <label>Fins a<input name="to" id="filter-to" type="date" min="1900-01-01" max="2100-12-31" required></label>
+        <label>Grup<select name="group" id="filter-group"><option value="">Tots</option></select></label>
+        <label>Categoria<select name="category" id="filter-category"><option value="">Totes</option></select></label>
+        <label>Compte<select name="account" id="filter-account"><option value="">Tots</option></select></label>
+        <label id="filter-vehicle-wrap">Vehicle<select name="vehicle" id="filter-vehicle"><option value="">Tots</option></select></label>
+        <label>Etiqueta<select name="tag" id="filter-tag"><option value="">Totes</option></select></label>
+        <label>Amaga l’etiqueta<select name="not_tag" id="filter-not-tag"><option value="">Cap</option></select></label>
+        <label>Moviment<select name="kind" id="filter-kind"><option value="">Tots</option><option value="expense">Només despeses</option><option value="income">Només ingressos</option><option value="transfer">Només transferències</option></select></label>
+        <div class="filter-actions"><button class="text-button" type="button" id="filter-reset">Restableix: aquest mes, sense filtres</button></div>
+      </div>
+      <div id="active-filters" class="active-filters" aria-label="Filtres actius" hidden></div>
+    </form>
+
+    <div id="notice" class="notice" role="alert" hidden></div>
+
+    <section id="overview" class="view" data-section="overview" aria-labelledby="overview-title">
+      <h1 id="overview-title" class="sr-only">Resum de despeses</h1>
+      <div id="dashboard" aria-busy="true">
+        <div class="kpis">
+          <article class="kpi featured">
+            <p class="kpi-label">Total gastat</p>
+            <p id="metric-total" class="kpi-value">—</p>
+            <p id="metric-delta" class="kpi-detail delta">Carregant…</p>
+          </article>
+          <article class="kpi income">
+            <p class="kpi-label">Ingressos</p>
+            <p id="metric-income" class="kpi-value">—</p>
+            <p id="metric-income-detail" class="kpi-detail">&nbsp;</p>
+          </article>
+          <article class="kpi">
+            <p class="kpi-label">Balanç</p>
+            <p id="metric-balance" class="kpi-value">—</p>
+            <p id="metric-balance-detail" class="kpi-detail">&nbsp;</p>
+          </article>
+          <article class="kpi">
+            <p class="kpi-label">Despesa diària mitjana</p>
+            <p id="metric-daily" class="kpi-value">—</p>
+            <p id="metric-daily-detail" class="kpi-detail">&nbsp;</p>
+          </article>
+        </div>
+
+        <div class="charts">
+          <article class="card trend">
+            <header class="card-head">
+              <div><h2>Evolució</h2><p class="card-sub" id="trend-sub">Quant gasteu en cada moment</p></div>
+              <div class="card-tools">
+                <div class="segmented" role="group" aria-label="Què mostra el gràfic"><button type="button" data-series="expense" aria-pressed="true">Despeses</button><button type="button" data-series="income" aria-pressed="false">Ingressos</button><button type="button" data-series="both" aria-pressed="false">Tots dos</button></div>
+                <div class="segmented" role="group" aria-label="Agrupació del gràfic"><button type="button" id="chart-daily" aria-pressed="true">Dies</button><button type="button" id="chart-monthly" aria-pressed="false">Mesos</button><button type="button" id="chart-yearly" aria-pressed="false">Anys</button></div>
+              </div>
+            </header>
+            <div id="trend-legend" class="legend" hidden><span class="legend-item expense">Despeses</span><span class="legend-item income">Ingressos</span></div>
+            <p id="trend-hint" class="chart-hint" hidden>Aquest període només inclou un any. <button type="button" class="text-button" id="trend-hint-button">Mostra els últims 5 anys</button></p>
+            <div id="trend-chart" class="chart-box"><p class="placeholder">Carregant…</p></div>
+            <details class="chart-details"><summary>Mostra els valors en una taula</summary><div id="trend-values" class="values-scroll"></div></details>
+          </article>
+
+          <article class="card categories">
+            <header class="card-head"><div><h2>Per categoria</h2><p class="card-sub">Toqueu-ne una per filtrar</p></div><div class="segmented" role="group" aria-label="Categories de"><button type="button" data-catkind="expense" aria-pressed="true">Despeses</button><button type="button" data-catkind="income" aria-pressed="false">Ingressos</button></div></header>
+            <div id="category-crumb" class="category-crumb" hidden></div>
+            <div class="category-body">
+              <div id="donut" class="donut" aria-hidden="true"></div>
+              <ul id="category-list" class="category-list"><li class="placeholder">Carregant…</li></ul>
+            </div>
+          </article>
+        </div>
+
+        <article class="card cars" id="cars-card" hidden>
+          <header class="card-head"><div><h2>Cotxes</h2><p class="card-sub" id="cars-sub">Quant costa cada cotxe en aquest període</p></div><button type="button" class="button small" id="odometer-open">Quilometratge</button></header>
+          <div id="cars-body" class="cars-body"></div>
+        </article>
+
+        <article class="card latest">
+          <header class="card-head"><div><h2>Últims moviments</h2><p class="card-sub">Els més recents del període</p></div><a class="text-button" href="#moviments">Veure’ls tots →</a></header>
+          <ul id="latest-list" class="tx-list"></ul>
+        </article>
+
+        <article class="card comparison">
+          <header class="card-head"><div><h2>Compareu categories</h2><p class="card-sub">Mes a mes, amb la mateixa escala</p></div></header>
+          <fieldset id="compare-options" class="chip-row"><legend class="sr-only">Categories a comparar, màxim 20</legend></fieldset>
+          <div id="compare-chart"></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="ledger" class="view" data-section="ledger" aria-labelledby="ledger-title" hidden>
+      <header class="ledger-head">
+        <div><h1 id="ledger-title">Moviments <span id="ledger-count" class="count-pill">0</span></h1><p class="card-sub" id="results-label" role="status">Carregant…</p></div>
+        <div class="ledger-tools">
+          <label class="inline-select"><span class="sr-only">Ordena per</span><select id="sort"><option value="date:desc">Més recents</option><option value="date:asc">Més antics</option><option value="amount:desc">Import més alt</option><option value="amount:asc">Import més baix</option><option value="description:asc">Descripció A–Z</option><option value="category:asc">Categoria A–Z</option><option value="account:asc">Compte A–Z</option></select></label>
+          <button class="button" type="button" id="export" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>CSV</span></button>
+        </div>
+      </header>
+      <div class="card ledger-card">
+        <ul id="expense-rows" class="tx-list grouped"></ul>
+        <div id="empty-state" class="empty-state" hidden>
+          <div class="empty-icon" aria-hidden="true">🧾</div>
+          <h2>Res per aquí</h2>
+          <p>No hi ha moviments amb aquest període i filtres. Afegiu-ne un o canvieu el període.</p>
+          <button class="button primary" type="button" id="empty-add">Afegeix un moviment</button>
+        </div>
+        <footer class="pagination" id="pagination">
+          <label class="inline-select">Per pàgina <select id="page-size"><option>25</option><option>50</option><option>100</option></select></label>
+          <div class="pager"><button class="icon-btn" type="button" id="previous" aria-label="Pàgina anterior" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="page-label">1 / 1</span><button class="icon-btn" type="button" id="next" aria-label="Pàgina següent" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+        </footer>
+      </div>
+    </section>
+
+    <footer class="page-footer"><span>exppenses<span class="brand-dot">.</span> Cada cèntim, al seu lloc.</span><span class="kbd-hint">Drecera: <kbd>N</kbd> nou moviment</span></footer>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="expense-dialog" class="sheet" aria-labelledby="expense-title">
+    <form id="expense-form" class="sheet-form" novalidate>
+      <header class="sheet-head">
+        <h2 id="expense-title">Nova despesa</h2>
+        <button type="button" class="icon-btn" data-close="expense-dialog" aria-label="Tanca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </header>
+      <div class="sheet-body">
+        <p id="expense-error" class="form-error" role="alert" hidden></p>
+        <div class="segmented wide kind-toggle" id="edit-kind" role="radiogroup" aria-label="Tipus de moviment">
+          <label class="expense"><input type="radio" name="kind" value="expense" checked><span>− Despesa</span></label>
+          <label class="income"><input type="radio" name="kind" value="income"><span>+ Ingrés</span></label>
+          <label class="transfer"><input type="radio" name="kind" value="transfer"><span>⇄ Transferència</span></label>
+        </div>
+        <label class="amount-field">
+          <span>Import</span>
+          <span class="amount-input"><input id="edit-amount" name="amount" inputmode="decimal" required autocomplete="off" pattern="[0-9]+([.,][0-9]{1,2})?" placeholder="0,00"><span id="currency-label" aria-hidden="true">€</span></span>
+        </label>
+        <label><span>Descripció <span class="muted">· opcional</span></span><input id="edit-description" name="description" maxlength="240" placeholder="Per exemple, la compra de la setmana" autocomplete="off"></label>
+        <div class="field">
+          <label for="edit-date">Data</label>
+          <div class="date-row"><input id="edit-date" name="date" type="date" min="1900-01-01" max="2100-12-31" required><button type="button" class="chip" data-date="0">Avui</button><button type="button" class="chip" data-date="-1">Ahir</button></div>
+        </div>
+        <fieldset class="field" id="edit-category-field"><legend>Categoria</legend><div id="edit-category" class="chip-row choice"></div></fieldset>
+        <fieldset class="field" id="edit-vehicle-field" hidden><legend>Vehicle</legend><div id="edit-vehicle" class="chip-row choice"></div></fieldset>
+        <fieldset class="field"><legend id="edit-account-legend">Compte</legend><div id="edit-account" class="chip-row choice"></div></fieldset>
+        <fieldset class="field" id="edit-to-field" hidden><legend>Cap a</legend><div id="edit-to-account" class="chip-row choice"></div></fieldset>
+        <fieldset class="field" id="edit-tags-field"><legend>Etiquetes <span class="muted">· opcionals, màxim 10</span></legend><div id="edit-tags" class="chip-row"></div></fieldset>
+        <label><span>Notes <span class="muted">· opcionals</span></span><textarea id="edit-notes" name="notes" rows="2" maxlength="4000" placeholder="El context que voldreu recordar…"></textarea></label>
+        <p id="expense-meta" class="field-help" hidden></p>
+      </div>
+      <footer class="sheet-foot">
+        <button type="button" class="button danger" id="expense-delete" hidden>Elimina</button>
+        <button type="button" class="button" id="expense-duplicate" hidden>Duplica</button>
+        <span class="spacer"></span>
+        <button type="button" class="button" data-close="expense-dialog">Cancel·la</button>
+        <button type="submit" class="button primary" id="expense-save">Desa</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="settings-dialog" class="sheet" aria-labelledby="settings-title">
+    <div class="sheet-form">
+      <header class="sheet-head">
+        <h2 id="settings-title">Ajustos</h2>
+        <button type="button" class="icon-btn" data-close="settings-dialog" aria-label="Tanca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </header>
+      <div class="sheet-body">
+        <section id="install-app" aria-labelledby="install-title">
+          <h3 id="install-title">Exppenses al mòbil</h3>
+          <p class="field-help" id="install-help">A Android, obriu el menú del navegador i trieu «Instal·la l’aplicació» o «Afegeix a la pantalla d’inici». A iPhone, obriu-la amb Safari i toqueu Compartir → Afegeix a la pantalla d’inici → Obre com a app.</p>
+          <p class="field-help">Cal connexió a Internet i Tailscale actiu. No es desen dades financeres fora de línia.</p>
+          <button class="button" type="button" id="install-button" hidden>Instal·la Exppenses</button>
+        </section>
+        <div class="segmented wide" role="tablist" aria-label="Què voleu gestionar" id="taxonomy-tabs">
+          <button type="button" role="tab" data-kind="groups" aria-selected="false">Grups</button><button type="button" role="tab" data-kind="categories" aria-selected="true">Categories</button>
+          <button type="button" role="tab" data-kind="accounts" aria-selected="false">Comptes</button>
+          <button type="button" role="tab" data-kind="tags" aria-selected="false">Etiquetes</button>
+          <button type="button" role="tab" data-kind="vehicles" aria-selected="false">Vehicles</button>
+        </div>
+        <p id="settings-error" class="form-error" role="alert" hidden></p>
+        <form id="taxonomy-form" class="taxonomy-add"><label id="taxonomy-new-kind-wrap"><span class="sr-only">Tipus de categoria</span><select id="taxonomy-new-kind"><option value="expense">Despesa</option><option value="income">Ingrés</option></select></label><label class="grow"><span class="sr-only">Nom nou</span><input id="taxonomy-name" required maxlength="80" placeholder="Nom del nou element" autocomplete="off"></label><button class="button primary" type="submit">Afegeix</button></form>
+        <ul id="taxonomy-list" class="taxonomy-list"></ul>
+        <p class="field-help" id="taxonomy-help"></p>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="odometer-dialog" class="sheet" aria-labelledby="odometer-title">
+    <form id="odometer-form" class="sheet-form" novalidate>
+      <header class="sheet-head">
+        <h2 id="odometer-title">Quilometratge</h2>
+        <button type="button" class="icon-btn" data-close="odometer-dialog" aria-label="Tanca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </header>
+      <div class="sheet-body">
+        <p id="odometer-intro" class="field-help">Un cop l’any, apunteu els quilòmetres que marca cada cotxe. Amb dues lectures seguides veureu els km fets i el cost per km.</p>
+        <p id="odometer-error" class="form-error" role="alert" hidden></p>
+        <label>Lectura a 1 de gener de<select id="odometer-year"></select></label>
+        <div id="odometer-fields" class="odometer-fields"></div>
+      </div>
+      <footer class="sheet-foot">
+        <button type="button" class="button" id="odometer-later">Més tard</button>
+        <span class="spacer"></span>
+        <button type="submit" class="button primary" id="odometer-save">Desa</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="confirm-dialog" class="confirm" aria-labelledby="confirm-title">
+    <h2 id="confirm-title">Elimineu aquest moviment?</h2>
+    <p id="confirm-text">Aquesta acció no es pot desfer.</p>
+    <div class="confirm-foot"><button type="button" class="button" id="confirm-cancel">Cancel·la</button><button type="button" class="button danger" id="confirm-ok">Elimina</button></div>
+  </dialog>
+</body>
+</html>
