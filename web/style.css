@@ -98,7 +98,7 @@ kbd{font:12px var(--mono);border:1px solid var(--line-strong);border-bottom-widt
 /* ---------- Sidebar / navigation ---------- */
 .sidebar{position:fixed;inset:0 auto 0 0;width:var(--sidebar);display:flex;flex-direction:column;gap:28px;padding:28px 16px 20px;border-right:1px solid var(--line);background:var(--surface);z-index:20}
 .brand{display:flex;align-items:center;gap:10px;padding:0 8px;font-size:22px;font-weight:700;letter-spacing:-.04em}
-.brand-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-size:22px;line-height:1;transform:rotate(-6deg);padding-bottom:3px}
+.brand-mark{display:block;width:34px;height:34px;flex:none}
 .nav{display:flex;flex-direction:column;gap:4px}
 .nav-item{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:var(--radius-sm);color:var(--muted);font-size:15px;font-weight:500;text-align:left;width:100%;transition:background .15s,color .15s}
 .nav-item:hover{background:var(--surface-2);color:var(--text)}
@@ -398,7 +398,7 @@ body[data-view=ledger] [data-section=overview],body[data-view=overview] [data-se
   .sidebar{position:sticky;top:0;inset:auto;width:auto;height:56px;flex-direction:row;align-items:center;gap:8px;padding:0 16px;border-right:0;border-bottom:1px solid var(--line);background:var(--surface)}
   /* No backdrop-filter here: it would become the containing block of the fixed bottom nav. */
   .brand{font-size:20px;padding:0}
-  .brand-mark{width:30px;height:30px;font-size:19px}
+  .brand-mark{width:30px;height:30px}
   .identity{margin:0 0 0 auto;padding:0;border:0}
   .identity-text{display:none}
   .avatar{width:34px;height:34px}
