@@ -124,6 +124,7 @@ function matchPreset(from, to) {
 
 /* ---------- Categories: stable colours and friendly icons ---------- */
 const ICONS = [
+  ['bars', '☕'], ['cafe', '☕'], ['persones', '🧑'], ['cura personal', '🧴'], ['manteniment', '🪛'], ['mobles', '🛋️'], ['ametller', '🍫'],
   ['allotj', '🏨'], ['hotel', '🏨'], ['assegur', '🛡️'], ['amatller', '🍫'], ['esclat', '🛒'], ['mercadona', '🛒'], ['fussimanya', '🥩'], ['forn', '🥖'], ['mercat', '🧺'],
   ['tecnolog', '💻'], ['videojoc', '🎮'], ['cultura', '🎭'], ['aniversari', '🎂'], ['nadal', '🎄'], ['reis', '🎄'], ['taller', '🔧'], ['itv', '📋'], ['gasolin', '⛽'], ['combustib', '⛽'], ['gasoil', '⛽'], ['multa', '🚨'], ['peatge', '🛣️'], ['aparca', '🅿️'], ['circulac', '🧾'], ['subscrip', '📺'],
   ['nomina', '💼'], ['sou', '💼'], ['salari', '💼'], ['devoluc', '↩️'], ['ajut', '🤝'], ['ingress', '💰'], ['interes', '📈'], ['cobra', '💰'],
@@ -774,16 +775,21 @@ function transferItem(expense, { showDate = false } = {}) {
   button.setAttribute('aria-label', `Transferència de ${from} a ${to}: ${money(expense.amount_cents)}, ${F.full.format(parseISO(expense.date))}. Obre per editar`);
   const main = node('span', 'tx-main'); main.append(node('span', 'tx-title', title));
   const meta = node('span', 'tx-meta'); const parts = [];
-  if (showDate) { const d = parseISO(expense.date); parts.push((d.getFullYear() === new Date().getFullYear() ? F.dayMonth : F.dayMonthYear).format(d)); }
   parts.push(`${from} → ${to}`);
   if (expense.description) parts.unshift('Transferència');
-  parts.forEach((part, i) => { if (i) meta.append(node('span', 'sep', '·')); meta.append(node('span', '', part)); });
+  parts.forEach((part, i) => { if (i) meta.append(node('span', 'sep', '·')); meta.append(node('span', part.includes('→') ? 'shrink' : '', part)); });
   main.append(meta);
   if (expense.notes) main.append(node('span', 'tx-note', expense.notes));
   const amount = perAccount ? `${incoming ? '+' : '−'}${money(expense.amount_cents)}` : money(expense.amount_cents);
-  button.append(iconBox('var(--accent)', '⇄'), main, node('span', `tx-amount ${perAccount ? (incoming ? 'income' : 'transfer-out') : 'transfer'}`, amount));
+  button.append(iconBox('var(--accent)', '⇄'), main, amountNode(`tx-amount ${perAccount ? (incoming ? 'income' : 'transfer-out') : 'transfer'}`, amount, expense, showDate));
   button.addEventListener('click', () => openExpense(expense));
   li.append(button); return li;
+}
+// With showDate (lists not grouped by day), the date sits under the amount so the meta line stays short.
+function amountNode(cls, text, expense, showDate) {
+  const box = node('span', cls, text);
+  if (showDate) { const d = parseISO(expense.date); box.append(node('span', 'tx-date', (d.getFullYear() === new Date().getFullYear() ? F.dayMonth : F.dayMonthYear).format(d))); }
+  return box;
 }
 function memberName(login) {
   return state.me.members.find((member) => member.login === login)?.name || login;
@@ -798,15 +804,15 @@ function expenseItem(expense, { showDate = false } = {}) {
   main.append(node('span', 'tx-title', title));
   const meta = node('span', 'tx-meta');
   // Without a description, the category becomes the title.
-  const metaParts = [expense.description ? (expense.group ? `${expense.group} › ${expense.category}` : expense.category) : expense.group, expense.vehicle ? `🚗 ${expense.vehicle}` : '', expense.account].filter(Boolean);
-  if (expense.created_by) metaParts.push(`Introduït per ${memberName(expense.created_by)}`);
-  if (showDate) { const d = parseISO(expense.date); metaParts.unshift((d.getFullYear() === new Date().getFullYear() ? F.dayMonth : F.dayMonthYear).format(d)); }
-  metaParts.forEach((part, i) => { if (i) meta.append(node('span', 'sep', '·')); meta.append(node('span', '', part)); });
+  // The category path is the part that gives way when the line is too long for the screen.
+  const metaParts = [[expense.description ? (expense.group ? `${expense.group} › ${expense.category}` : expense.category) : expense.group, 'shrink'], [expense.vehicle ? `🚗 ${expense.vehicle}` : ''], [expense.account]].filter(([part]) => part);
+  if (expense.created_by) metaParts.push([`✎ ${memberName(expense.created_by)}`]);
+  metaParts.forEach(([part, cls = ''], i) => { if (i) meta.append(node('span', 'sep', '·')); meta.append(node('span', cls, part)); });
   for (const tag of expense.tag_names) meta.append(node('span', 'tag', `#${tag}`));
   main.append(meta);
   if (expense.notes) main.append(node('span', 'tx-note', expense.notes));
   const income = expense.kind === 'income';
-  button.append(catIcon(expense.category_id, expense.category), main, node('span', `tx-amount${income ? ' income' : ''}`, `${income ? '+' : ''}${money(expense.amount_cents)}`));
+  button.append(catIcon(expense.category_id, expense.category), main, amountNode(`tx-amount${income ? ' income' : ''}`, `${income ? '+' : ''}${money(expense.amount_cents)}`, expense, showDate));
   button.addEventListener('click', () => openExpense(expense));
   li.append(button);
   return li;
